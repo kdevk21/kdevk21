@@ -1,8 +1,8 @@
 <img src="./assets/pixel-skyline.gif" width="100%" alt="Hi, I’m Dev. A train crosses a pixel-art skyline at sunset. CSE, class of 2029, India.">
 
-I’m **Dev Kumar**, a computer science student in India. I solve competitive programming problems in **C++** and I’m learning to build APIs with **Java and Spring Boot**.
+I’m **Dev Kumar**, a Computer Science student in India. I solve Competitive Programming Problems in **C++** and I’m learning to build APIs with **Java and Spring Boot**.
 
-[**DSA-CPP**](https://github.com/kdevk21/DSA-CPP) · My C++ practice, organized by topic.
+My DSA Journey...... [**DSA-CPP**](https://github.com/kdevk21/DSA-CPP) 
 
 ## Algorithm Lab
 
