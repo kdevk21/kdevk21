@@ -4,16 +4,9 @@ I’m **Dev Kumar**, a Computer Science student in India. I solve Competitive Pr
 
 My DSA Journey...... [**DSA-CPP**](https://github.com/kdevk21/DSA-CPP) 
 
-## Algorithm Lab
+## Tech Stack & Languages
 
-<img src="./assets/breadth-first-search.gif" width="100%" alt="Breadth-first search from A visits B and C, then D, E and F, then G and H, then I. With an adjacency list, the traversal takes O(V + E) time and O(V) extra space.">
-
-<details>
-<summary>Why does the animation visit C before D?</summary>
-
-After visiting A, the queue holds B and C. Processing B adds D and E behind C. Since the first node in the queue comes out first, C gets its turn before D.
-
-</details>
+<img src="./assets/tech-stack.svg" width="100%" alt="Core technologies: C++, Java, Python, SQL, Spring Boot, Git and GitHub. The language chart shows code by bytes across my public, non-fork repositories.">
 
 ## Contribution Snake
 
