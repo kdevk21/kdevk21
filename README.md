@@ -12,7 +12,7 @@ What I’m currently working on
 - 🏆 Developing my competitive programming skills
 - ⚙️ Learning backend development with **Java** and **Spring Boot**
 - 🐍 Exploring **Python**, **Artificial Intelligence** and **Machine Learning**
-- 🌐 Building projects and exploring open-source contributions
+- 🌐 Building projects and exploring open-source contributions.
 My long-term goal is to become a software engineer capable of designing reliable, scalable systems and solving meaningful real-world problems.
 
 I believe in learning through building, experimenting, making mistakes, and improving continuously.
