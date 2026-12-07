@@ -1,4 +1,4 @@
-<img src="./assets/pixel-skyline.gif" width="100%" alt="Hi, I’m Dev. A train crosses a pixel-art skyline at sunset. CSE,Aspiring Software Engineer.">
+<img src="./assets/pixel-skyline.gif" width="100%" alt="Hi, I’m Dev. A train crosses a pixel-art skyline at sunset. Aspiring Software Engineer.">
 
 ## About Me
 Hi, I’m **Dev Kumar**
