@@ -1,6 +1,21 @@
-<img src="./assets/pixel-skyline.gif" width="100%" alt="Hi, I’m Dev. A train crosses a pixel-art skyline at sunset. CSE, class of 2029, India.">
+<img src="./assets/pixel-skyline.gif" width="100%" alt="Hi, I’m Dev. A train crosses a pixel-art skyline at sunset. CSE,Aspiring Software Engineer.">
 
-I’m **Dev Kumar**, a Computer Science student in India. I solve Competitive Programming Problems in **C++** and I’m learning to build APIs with **Java and Spring Boot**.
+## About Me
+Hi, I’m **Dev Kumar**
+
+I’m a Computer Science and Engineering undergraduate, with a passion for problem-solving, building software, and understanding how technology works under the hood.
+
+I enjoy breaking down complex problems, discovering efficient solutions, and understanding the engineering decisions behind real-world applications.
+
+What I’m currently working on
+- 💻 Strengthening Data Structures and Algorithms in **C++**
+- 🏆 Developing my competitive programming skills
+- ⚙️ Learning backend development with **Java** and **Spring Boot**
+- 🐍 Exploring **Python**, **Artificial Intelligence** and **Machine Learning**
+- 🌐 Building projects and exploring open-source contributions
+My long-term goal is to become a software engineer capable of designing reliable, scalable systems and solving meaningful real-world problems.
+
+I believe in learning through building, experimenting, making mistakes, and improving continuously.
 
 My DSA Journey...... [**DSA-CPP**](https://github.com/kdevk21/DSA-CPP) 
 
@@ -8,7 +23,7 @@ My DSA Journey...... [**DSA-CPP**](https://github.com/kdevk21/DSA-CPP)
 
 <img src="./assets/build-board.svg" width="100%" alt="Project idea — Contest Tracker API for saving practice problems. Ready to explore — DSA-CPP, my 17-topic C++ roadmap. Shipped — Dynamic Profile README with a pixel skyline, language chart and contribution snake.">
 
-[Explore the DSA roadmap](https://github.com/kdevk21/DSA-CPP#topics) · [View the profile workflows](https://github.com/kdevk21/kdevk21/actions)
+[Explore the DSA roadmap](https://github.com/kdevk21/DSA-CPP#topics) ·
 
 <details>
 <summary>Contest Tracker API — first step</summary>
