@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="184" viewBox="0 0 960 184" role="img" aria-labelledby="title desc">
+  <title id="title">Build Board</title>
+  <desc id="desc">Project idea: Contest Tracker API. Ready to explore: DSA-CPP. Shipped: Dynamic Profile README.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif }
+    .lane { fill: #0d141e; stroke: #293749 }
+    .card { fill: #151f2d; stroke: #2a394c }
+    .status { font-size: 16px; font-weight: 600 }
+    .name { font-size: 19px; font-weight: 700; fill: #eff5ff }
+    .copy { font-size: 16px; fill: #bcc9da }
+  </style>
+  <g transform="translate(1 1)">
+    <rect class="lane" width="310" height="182" rx="14"/>
+    <circle cx="22" cy="25" r="5" fill="#ffd18a"/>
+    <text class="status" x="37" y="31" fill="#ffd18a">Project idea</text>
+    <rect class="card" x="13" y="49" width="284" height="120" rx="10"/>
+    <text class="name" x="28" y="80">Contest Tracker API</text>
+    <text class="copy" x="28" y="109">A Spring Boot API to save</text>
+    <text class="copy" x="28" y="131">contest problems and revisit</text>
+    <text class="copy" x="28" y="153">the tricky ones.</text>
+  </g>
+  <g transform="translate(325 1)">
+    <rect class="lane" width="310" height="182" rx="14"/>
+    <circle cx="22" cy="25" r="5" fill="#9fc6ff"/>
+    <text class="status" x="37" y="31" fill="#9fc6ff">Ready to explore</text>
+    <rect class="card" x="13" y="49" width="284" height="120" rx="10"/>
+    <text class="name" x="28" y="80">DSA-CPP</text>
+    <text class="copy" x="28" y="109">My C++ practice roadmap</text>
+    <text class="copy" x="28" y="131">covers 17 topics, from the</text>
+    <text class="copy" x="28" y="153">basics to tries.</text>
+  </g>
+  <g transform="translate(649 1)">
+    <rect class="lane" width="310" height="182" rx="14"/>
+    <circle cx="22" cy="25" r="5" fill="#88e3b3"/>
+    <text class="status" x="37" y="31" fill="#88e3b3">Shipped</text>
+    <rect class="card" x="13" y="49" width="284" height="120" rx="10"/>
+    <text class="name" x="28" y="80">Dynamic Profile README</text>
+    <text class="copy" x="28" y="109">A pixel skyline, a language</text>
+    <text class="copy" x="28" y="131">chart and a snake that follows</text>
+    <text class="copy" x="28" y="153">my GitHub contributions.</text>
+  </g>
+</svg>
