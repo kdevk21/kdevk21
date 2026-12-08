@@ -1,6 +1,6 @@
 """Draw a snake that visits active days on a GitHub contribution calendar."""
 from datetime import date
-from math import asinh, sqrt
+from math import asinh, hypot, sqrt
 import json
 import os
 from pathlib import Path
@@ -26,9 +26,8 @@ def calendar(owner):
 
 
 PITCH = 16
-TOP = 88
-WIDTH, HEIGHT = 960, 266
-RETURN_ROW = 8
+TOP = 84
+WIDTH, HEIGHT = 960, 236
 BASE_LENGTH = 11
 GAP = 0.94 * PITCH
 LEVELS = ("#212b40", "#31c48d", "#5fe6a7", "#91f6ba", "#c0ffcf")
@@ -36,70 +35,72 @@ XLINK = "http://www.w3.org/1999/xlink"
 ET.register_namespace("xlink", XLINK)
 
 
-def path_for(columns):
-    """Sweep right, then follow a clear lane back to the start of the calendar."""
-    route = [(-2, 4), (-2, 3), (-1, 3)]
-
-    def vertical(x, end):
-        start = route[-1][1]
-        step = 1 if end > start else -1
-        route.extend((x, y) for y in range(start + step, end + step, step))
-
-    for x, days in enumerate(columns):
-        row = route[-1][1]
-        rows = [y for y, _, count in days if count]
-        if not rows and x % 8 == 4:
+def sweeps(columns):
+    """Visit each active week once. Use broad waves across empty stretches."""
+    active = {x: sorted(y for y, _, n in col if n) for x, col in enumerate(columns)}
+    targets = [x for x, rows in active.items() if rows]
+    row = 3
+    for x, rows in active.items():
+        if not rows:
+            if x % 8 != 4 or any(abs(x - week) < 4 for week in targets):
+                continue
             rows = [1 if row >= 3 else 5]
-        if rows:
-            lo, hi = min(rows), max(rows)
-            if lo < row < hi:
-                # Extend the previous sweep so we enter at one end of this group.
-                direction = row - route[-2][1]
-                go_up = direction < 0 or (direction == 0 and row - lo <= hi - row)
-                vertical(x - 1, lo if go_up else hi)
-                row = route[-1][1]
-        route.append((x, row))
-        if rows:
-            vertical(x, hi if row <= lo else lo)
-    row = route[-1][1]
-    route.extend([(len(columns), row), (len(columns) + 1, row)])
-    # Join on a straight, upward segment. Position, direction and speed agree
-    # on both sides of the seam, including when the last active day changes.
-    vertical(len(columns) + 1, RETURN_ROW)
-    route.extend((x, RETURN_ROW) for x in range(len(columns), -3, -1))
-    vertical(-2, route[0][1])
-    return route
+        lo, hi = rows[0], rows[-1]
+        entry, row = (lo, hi) if abs(row - lo) <= abs(row - hi) else (hi, lo)
+        yield x, entry, row
 
 
-def track(route, left):
-    """Round right angles and measure where each calendar cell meets the head."""
-    points = [(left + (x + .5) * PITCH, TOP + y * PITCH) for x, y in route]
+def glide_length(dx, dy):
+    """Measure the cubic glide so pickups stay in sync with paced SVG motion."""
+    if not dy:
+        return dx
+    length = px = py = 0
+    for i in range(1, 65):
+        t = i / 64
+        # Horizontal tangents with both control points halfway across the gap.
+        x = dx * t * (1.5 - 1.5*t + t*t)
+        y = dy * t*t * (3 - 2*t)
+        length += hypot(x - px, y - py)
+        px, py = x, y
+    return length
+
+
+def track(columns, left, segments):
+    """A single open path. Every control point advances right or stays in its week."""
     radius = 6
-    # Arc length of a quadratic Bezier between the two tangent points.
     arc = radius * (1 + asinh(1) / sqrt(2))
-    steps = ["M%g %g" % points[0]]
-    marker = {route[0]: 0}
+    px, py = -24, TOP + 3*PITCH
+    steps = [f"M{px} {py}"]
     length = 0
-    previous_cut = 0
-    for i in range(1, len(points) - 1):
-        x, y = points[i]
-        dx, dy = (x - points[i-1][0]) / PITCH, (y - points[i-1][1]) / PITCH
-        nx, ny = (points[i+1][0] - x) / PITCH, (points[i+1][1] - y) / PITCH
-        length += PITCH - previous_cut
-        previous_cut = 0
-        if (dx, dy) == (nx, ny):
-            marker[route[i]] = length
+    marker = {}
+    for week, start, end in sweeps(columns):
+        cx = left + (week + .5)*PITCH
+        y = TOP + start*PITCH
+        x = cx - radius if start != end else cx
+        mid = (px + x) / 2
+        steps.append(f"C{mid:g} {py} {mid:g} {y} {x:g} {y}")
+        length += glide_length(x - px, y - py)
+        px, py = x, y
+        if start == end:
+            marker[week, start] = length
             continue
-        steps.append("L%g %gQ%g %g %g %g" % (
-            x - radius * dx, y - radius * dy, x, y, x + radius * nx, y + radius * ny))
-        marker[route[i]] = length - radius + arc / 2
-        length += arc - radius
-        previous_cut = radius
-    steps.append("L%g %g" % points[-1])
-    length += PITCH - previous_cut
-    # The repeated endpoint already has distance zero.
-    marker.setdefault(route[-1], length)
-    return "".join(steps), marker, length
+
+        # Round the two corners of a vertical sweep without reversing horizontally.
+        sign = 1 if end > start else -1
+        py = TOP + end*PITCH
+        px = cx + radius
+        steps.append(f"Q{cx:g} {y} {cx:g} {y + sign*radius}"
+                     f"L{cx:g} {py - sign*radius}Q{cx:g} {py} {px:g} {py}")
+        marker[week, start] = length + arc/2
+        for row in range(start + sign, end, sign):
+            marker[week, row] = length + arc + abs(row - start)*PITCH - radius
+        length += 2*arc + abs(py - y) - 2*radius
+        marker[week, end] = length - arc/2
+
+    # Leave enough invisible track for the entire tail to exit before the next lap.
+    finish = WIDTH + 24 + (segments - 1)*GAP
+    steps.append(f"L{finish:g} {py}")
+    return "".join(steps), marker, length + finish - px
 
 
 def node(parent, name, **attrs):
@@ -113,26 +114,6 @@ def box(parent, x, y, w, h, color, radius=0, **attrs):
 def label(parent, x, y, text, color="#b5bfd5", size=15, weight=500, anchor="start"):
     node(parent, "text", x=x, y=y, fill=color, font_size=size, font_weight=weight,
          text_anchor=anchor).text = text
-
-
-def skyline(svg):
-    """Small pixel skyline echoing the profile banner."""
-    city = node(svg, "g", transform="translate(480 43)")
-    for y, w, color in [(-27, 10, "#ffe8af"), (-24, 18, "#ffdfa2"), (-21, 24, "#ffc18f"),
-                        (-18, 28, "#ffac8e"), (-14, 30, "#fa9394"), (-10, 28, "#cb75a3")]:
-        box(city, -w//2, y, w, 3, color)
-    for side in (-1, 1):
-        for i, h in enumerate([4, 6, 9, 7, 13, 18, 9, 6, 11, 8, 14, 6, 4, 7, 3, 2]):
-            x = side * (4 + 8 * i) - 3
-            h += ((i * 3) % 5 - 2) if side == 1 and i else 0
-            box(city, x, -h, 7, h, "#504074" if i % 3 else "#765591")
-            if i in (5, 10):
-                box(city, x + 3, -h - 5, 1, 5, "#a588d7")
-            if 1 < i < 12:
-                box(city, x + 2, -h + 2, 2, 2, "#ffca96" if i % 2 else "#a18ed1")
-    for x, y in [(-93, -22), (-61, -17), (-30, -26), (26, -21), (64, -25), (94, -16)]:
-        box(city, x, y, 2, 2, "#dcbeff")
-    box(city, -144, 0, 288, 1, "#493564")
 
 
 def render(weeks, owner):
@@ -153,16 +134,13 @@ def render(weeks, owner):
     active = [(d, n) for _, d, n in days if n]
     total = sum(n for _, n in active)
     left = (WIDTH - len(columns) * PITCH) / 2
-    route = path_for(columns)
-    path, marker, length = track(route, left)
-    hits = sorted(marker[x, y] for x, col in enumerate(columns) for y, _, n in col if n)
-    # Start in motion, just before the first pickup on sparse calendars.
-    phase = max(13 * PITCH, hits[0] - 9 * PITCH) if hits else length * .35
-    duration = min(32, length / (7.4 * PITCH))
+    segments = BASE_LENGTH + min(4, len(active))
+    path, marker, length = track(columns, left, segments)
+    duration = round(min(40, length / (7.4 * PITCH)), 4)
     timing = dict(dur=f"{duration:.4f}s", repeatCount="indefinite")
 
     def begin(distance):
-        return f"{-((phase - distance) % length) / length * duration:.5f}s"
+        return f"{distance / length * duration:.5f}s"
 
     def fade(target, start, values, times):
         node(target, "animate", attributeName="opacity", begin=begin(start),
@@ -173,7 +151,7 @@ def render(weeks, owner):
     svg.set("font-family", "Segoe UI, Helvetica, Arial, sans-serif")
     noun = "contribution" if total == 1 else "contributions"
     node(svg, "title").text = f"{owner} on GitHub, {total} {noun}"
-    node(svg, "desc").text = "A violet snake follows the calendar. Green squares mark active days."
+    node(svg, "desc").text = "A violet snake crosses the calendar from left to right. Green squares mark active days."
     node(svg, "style").text = "@media (prefers-reduced-motion: reduce){.motion{display:none}}"
     defs = node(svg, "defs")
     node(defs, "path", id="route", d=path)
@@ -184,19 +162,14 @@ def render(weeks, owner):
     node(bg, "stop", offset="0%", stop_color="#181529")
     node(bg, "stop", offset="65%", stop_color="#0d1220")
     box(svg, 1, 1, WIDTH-2, HEIGHT-2, "url(#dusk)", 15, stroke="#303348", stroke_width=2)
-    skyline(svg)
     label(svg, left, 34, "@" + owner, "#ebdfff", 19, 650)
     label(svg, WIDTH - left, 34, f"{days[0][1]:%b %Y} \u2013 {days[-1][1]:%b %Y}", anchor="end")
     last = -4
     for x, col in enumerate(columns):
         if (not x or any(d.day == 1 for _, d, _ in col)) and x-last >= 3 and x < len(columns)-1:
-            label(svg, left+PITCH*x, 68, f"{col[-1][1]:%b}", "#9da9c2", 14)
+            label(svg, left+PITCH*x, 64, f"{col[-1][1]:%b}", "#9da9c2", 14)
             last = x
-    field = node(svg, "g")
-    rail = TOP + RETURN_ROW * PITCH
-    node(field, "path", d=f"M{left} {rail} H{WIDTH-left}", stroke="#383052",
-         stroke_width=2, stroke_linecap="round", stroke_dasharray="2 8")
-    tiles = node(field, "g")
+    tiles = node(svg, "g")
     events = []
     for x, col in enumerate(columns):
         for y, d, n in col:
@@ -206,26 +179,25 @@ def render(weeks, owner):
             if n:
                 events.append((marker[x, y], cx, cy))
 
-    fx = node(field, "g", **{"class": "motion"})
-    # The tail clears a picked-up square before the original color fades back in.
-    extra = min(4, len(hits))
-    recovery = (BASE_LENGTH + extra) * GAP / length
+    # Clip the moving parts inside the card, including segments awaiting their start.
+    clip = node(defs, "clipPath", id="lane")
+    node(clip, "rect", x=2, y=TOP-18, width=WIDTH-4, height=6*PITCH+36)
+    fx = node(svg, "g", clip_path="url(#lane)", **{"class": "motion"})
+    hits = sorted(distance for distance, _, _ in events)
+    recovery = segments * GAP / length
     for distance, cx, cy in events:
         cover = box(fx, cx-7, cy-7, 14, 14, LEVELS[0], 3, opacity=0)
-        fade(cover, distance, "1;1;0;0", [0, recovery, recovery+.032, 1])
+        fade(cover, distance, "1;1;0;0", [0, recovery, recovery + 2*PITCH/length, 1])
 
-    for i in reversed(range(BASE_LENGTH + extra)):
+    for i in reversed(range(segments)):
         segment = node(fx, "g")
         motion = node(segment, "animateMotion", begin=begin(i*GAP), rotate="auto",
                       calcMode="paced", **timing)
         node(motion, "mpath", **{"{" + XLINK + "}href": "#route"})
         if i >= BASE_LENGTH:
-            # Grow on pickup, then taper back to the starting length on the way home.
-            when = max(.1, hits[i-BASE_LENGTH] - i*GAP)
-            shrink = marker[len(columns)//2 + 2*(i-BASE_LENGTH), RETURN_ROW]
-            fade(segment, i*GAP, "0;0;1;1;0;0",
-                 [0, when/length, (when+PITCH)/length, shrink/length,
-                  (shrink+3*PITCH)/length, 1])
+            # Grow at the first pickups and reset only while the tail is offscreen.
+            hit = hits[i-BASE_LENGTH]
+            fade(segment, 0, "0;0;1;1", [0, hit/length, (hit+PITCH)/length, 1])
         if i:
             size = round(max(7.5, 14.9 - .026*i*i - .13*i), 2)
             color = ("#d8c3ff", "#c6a6ff", "#b58aff", "#a775ff", "#965cf6",
@@ -254,12 +226,12 @@ def render(weeks, owner):
         for x, y in ((-15, -11), (12, -14), (15, 11), (-12, 14)):
             box(burst, x-1.7, y-1.7, 3.4, 3.4, "#d6ffcb", .6)
 
-    label(svg, left, 247, f"{total:,} {noun}", "#cdb2ff", 16, 600)
+    label(svg, left, 218, f"{total:,} {noun}", "#cdb2ff", 16, 600)
     for i, (d, n) in enumerate(reversed(active[-2:])):
         x = WIDTH-left-218*(i+1)
-        box(svg, x, 236, 11, 11, LEVELS[min(n, 4)], 3)
+        box(svg, x, 207, 11, 11, LEVELS[min(n, 4)], 3)
         text = f"{d:%b} {d.day} \u00b7 {n:,} contribution" + ("s" if n != 1 else "")
-        label(svg, x+19, 247, text, "#cad4e6")
+        label(svg, x+19, 218, text, "#cad4e6")
     return ET.tostring(svg, encoding="unicode") + "\n"
 
 
