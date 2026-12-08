@@ -25,9 +25,10 @@ def calendar(owner):
     return json.loads(data)["data"]["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]
 
 
-PITCH = 17
+PITCH = 16
 TOP = 88
-WIDTH, HEIGHT = 960, 246
+WIDTH, HEIGHT = 960, 266
+RETURN_ROW = 8
 BASE_LENGTH = 11
 GAP = 0.94 * PITCH
 LEVELS = ("#212b40", "#31c48d", "#5fe6a7", "#91f6ba", "#c0ffcf")
@@ -36,8 +37,8 @@ ET.register_namespace("xlink", XLINK)
 
 
 def path_for(columns):
-    """Sweep right without backtracking, even in a completely full calendar."""
-    route = [(-2, 3), (-1, 3)]
+    """Sweep right, then follow a clear lane back to the start of the calendar."""
+    route = [(-2, 4), (-2, 3), (-1, 3)]
 
     def vertical(x, end):
         start = route[-1][1]
@@ -62,6 +63,11 @@ def path_for(columns):
             vertical(x, hi if row <= lo else lo)
     row = route[-1][1]
     route.extend([(len(columns), row), (len(columns) + 1, row)])
+    # Join on a straight, upward segment. Position, direction and speed agree
+    # on both sides of the seam, including when the last active day changes.
+    vertical(len(columns) + 1, RETURN_ROW)
+    route.extend((x, RETURN_ROW) for x in range(len(columns), -3, -1))
+    vertical(-2, route[0][1])
     return route
 
 
@@ -91,7 +97,8 @@ def track(route, left):
         previous_cut = radius
     steps.append("L%g %g" % points[-1])
     length += PITCH - previous_cut
-    marker[route[-1]] = length
+    # The repeated endpoint already has distance zero.
+    marker.setdefault(route[-1], length)
     return "".join(steps), marker, length
 
 
@@ -170,8 +177,6 @@ def render(weeks, owner):
     node(svg, "style").text = "@media (prefers-reduced-motion: reduce){.motion{display:none}}"
     defs = node(svg, "defs")
     node(defs, "path", id="route", d=path)
-    clip = node(defs, "clipPath", id="field")
-    box(clip, left - 2, TOP - 13, WIDTH - 2 * left + 4, 128, "white")
     glow = node(defs, "radialGradient", id="glow")
     node(glow, "stop", offset="0%", stop_color="#d5b1ff", stop_opacity=".46")
     node(glow, "stop", offset="100%", stop_color="#b886ff", stop_opacity="0")
@@ -187,7 +192,10 @@ def render(weeks, owner):
         if (not x or any(d.day == 1 for _, d, _ in col)) and x-last >= 3 and x < len(columns)-1:
             label(svg, left+PITCH*x, 68, f"{col[-1][1]:%b}", "#9da9c2", 14)
             last = x
-    field = node(svg, "g", clip_path="url(#field)")
+    field = node(svg, "g")
+    rail = TOP + RETURN_ROW * PITCH
+    node(field, "path", d=f"M{left} {rail} H{WIDTH-left}", stroke="#383052",
+         stroke_width=2, stroke_linecap="round", stroke_dasharray="2 8")
     tiles = node(field, "g")
     events = []
     for x, col in enumerate(columns):
@@ -212,10 +220,12 @@ def render(weeks, owner):
                       calcMode="paced", **timing)
         node(motion, "mpath", **{"{" + XLINK + "}href": "#route"})
         if i >= BASE_LENGTH:
-            # Reveal one new tail scale per pickup, resetting off the right edge.
+            # Grow on pickup, then taper back to the starting length on the way home.
             when = max(.1, hits[i-BASE_LENGTH] - i*GAP)
-            fade(segment, i*GAP, "0;0;1;1;0",
-                 [0, when/length, (when+PITCH)/length, .999, 1])
+            shrink = marker[len(columns)//2 + 2*(i-BASE_LENGTH), RETURN_ROW]
+            fade(segment, i*GAP, "0;0;1;1;0;0",
+                 [0, when/length, (when+PITCH)/length, shrink/length,
+                  (shrink+3*PITCH)/length, 1])
         if i:
             size = round(max(7.5, 14.9 - .026*i*i - .13*i), 2)
             color = ("#d8c3ff", "#c6a6ff", "#b58aff", "#a775ff", "#965cf6",
@@ -244,12 +254,12 @@ def render(weeks, owner):
         for x, y in ((-15, -11), (12, -14), (15, 11), (-12, 14)):
             box(burst, x-1.7, y-1.7, 3.4, 3.4, "#d6ffcb", .6)
 
-    label(svg, left, 227, f"{total:,} {noun}", "#cdb2ff", 16, 600)
+    label(svg, left, 247, f"{total:,} {noun}", "#cdb2ff", 16, 600)
     for i, (d, n) in enumerate(reversed(active[-2:])):
         x = WIDTH-left-218*(i+1)
-        box(svg, x, 216, 11, 11, LEVELS[min(n, 4)], 3)
+        box(svg, x, 236, 11, 11, LEVELS[min(n, 4)], 3)
         text = f"{d:%b} {d.day} \u00b7 {n:,} contribution" + ("s" if n != 1 else "")
-        label(svg, x+19, 227, text, "#cad4e6")
+        label(svg, x+19, 247, text, "#cad4e6")
     return ET.tostring(svg, encoding="unicode") + "\n"
 
 
