@@ -59,11 +59,14 @@ def render(counts, repos):
         "text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif}"
         ".slice{animation:reveal .9s ease-out both;transform-origin:575px 90px}"
         "@keyframes reveal{from{opacity:.2;transform:rotate(-118deg)}to{opacity:1;transform:rotate(-90deg)}}"
-        "@media(prefers-reduced-motion:reduce){.slice{animation:none}}"
+        ".badge{animation:arrive 16s ease-in-out infinite backwards}"
+        "@keyframes arrive{0%,100%{opacity:0;transform:translateY(5px)}"
+        "2.5%,98.75%{opacity:1;transform:translateY(0)}}"
+        "@media(prefers-reduced-motion:reduce){.slice,.badge{animation:none}}"
     )
 
-    def shape(tag, **attrs):
-        return ET.SubElement(svg, tag, {k.replace('_', '-'): str(v) for k, v in attrs.items()})
+    def shape(tag, parent=svg, **attrs):
+        return ET.SubElement(parent, tag, {k.replace('_', '-'): str(v) for k, v in attrs.items()})
 
     def label(x, y, text, size=16, color="#e7e7eb", anchor="start", **kwargs):
         shape("text", x=x, y=y, font_size=size, fill=color, text_anchor=anchor, **kwargs).text = text
@@ -71,14 +74,17 @@ def render(counts, repos):
     for x in (1, 490):
         shape("rect", x=x, y=1, width=469, height=216, rx=10, fill="#0b0b0c", stroke="#303035")
     label(21, 36, "CORE TECHNOLOGIES", 13, "#a3a3ad", font_weight=600, letter_spacing=1)
+    delay = 0
     for row, badges in enumerate(STACK):
         x, y = 21, 56 + row * 42
         for name, width in badges:
             color = COLORS[name]
-            shape("rect", x=x, y=y, width=width, height=31, rx=15.5, fill=color,
+            badge = shape("g", style=f"animation-delay:{delay}ms", **{"class": "badge"})
+            delay += 190
+            shape("rect", parent=badge, x=x, y=y, width=width, height=31, rx=15.5, fill=color,
                   fill_opacity=.105, stroke=color, stroke_opacity=.33)
-            shape("circle", cx=x+17, cy=y+15.5, r=4.5, fill=color)
-            label(x+29, y+21, name, 15, color, font_weight=500)
+            shape("circle", parent=badge, cx=x+17, cy=y+15.5, r=4.5, fill=color)
+            label(x+29, y+21, name, 15, color, font_weight=500, parent=badge)
             x += width + 10
 
     total = sum(counts.values())
