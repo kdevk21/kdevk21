@@ -21,9 +21,12 @@ My DSA Journey...... [**DSA-CPP**](https://github.com/kdevk21/DSA-CPP)
 
 ## Build Board
 
-<img src="./assets/build-board.svg" width="100%" alt="Project idea — Contest Tracker API for saving practice problems. Ready to explore — DSA-CPP, my 17-topic C++ roadmap. Shipped — Dynamic Profile README with a pixel skyline, language chart and contribution snake.">
+<picture>
+  <source media="(max-width: 640px)" srcset="./assets/build-board-mobile.svg">
+  <img src="./assets/build-board.svg" width="100%" alt="Project idea — Contest Tracker API for saving practice problems. Ready to explore — DSA-CPP, my 17-topic C++ roadmap. In progress — learning backend development with Java and Spring Boot. Shipped — Dynamic Profile README with a pixel skyline, language chart and contribution snake.">
+</picture>
 
-[Explore the DSA roadmap](https://github.com/kdevk21/DSA-CPP#topics) ·
+[Explore the DSA roadmap](https://github.com/kdevk21/DSA-CPP#topics)
 
 <details>
 <summary>Contest Tracker API — first step</summary>
