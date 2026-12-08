@@ -1,42 +1,189 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="184" viewBox="0 0 960 184" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="318" viewBox="0 0 960 318" role="img" aria-labelledby="title desc">
   <title id="title">Build Board</title>
-  <desc id="desc">Project idea: Contest Tracker API. Ready to explore: DSA-CPP. Shipped: Dynamic Profile README.</desc>
+  <desc id="desc">Project idea: Contest Tracker API. Ready to explore: DSA-CPP, a 17-topic C++ roadmap. In progress: learning backend development with Java and Spring Boot. Shipped: Dynamic Profile README.</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif }
-    .lane { fill: #0d141e; stroke: #293749 }
-    .card { fill: #151f2d; stroke: #2a394c }
-    .status { font-size: 16px; font-weight: 600 }
-    .name { font-size: 19px; font-weight: 700; fill: #eff5ff }
-    .copy { font-size: 16px; fill: #bcc9da }
+    .panel { fill: #0e1321; stroke: #2b3348 }
+    .state { font-size: 14px; font-weight: 650; letter-spacing: 1.35px }
+    .name { font-size: 21px; font-weight: 700; fill: #f0f3ff }
+    .copy { font-size: 16.5px; fill: #bac5da }
+    .card { animation: enter .48s cubic-bezier(.18,.75,.3,1) backwards }
+    .second { animation-delay: .16s }
+    .third { animation-delay: .32s }
+    .fourth { animation-delay: .48s }
+    .aura { animation: light 3.6s ease-in-out infinite alternate }
+    .rays { animation: shine 3.6s ease-in-out infinite alternate }
+    .star { animation: glint 2.9s ease-in-out infinite alternate }
+    .late { animation-delay: -2.25s }
+    .scan { animation: scan 4.8s ease-in-out infinite }
+    .activity { animation: travel 2.5s linear infinite }
+    .cursor { animation: blink 1.55s steps(1,end) infinite }
+    .check { animation: tick 7.5s ease-in-out infinite }
+    .burst { animation: celebrate 7.5s ease-out infinite; transform-origin: 66px 74px }
+    @keyframes enter { from { opacity: 0; transform: translateY(9px) } to { opacity: 1; transform: translateY(0) } }
+    @keyframes light { from { opacity: .35 } to { opacity: 1 } }
+    @keyframes shine { from { opacity: .4; transform: translateY(1px) } to { opacity: 1; transform: translateY(-1px) } }
+    @keyframes glint { 0%,15% { opacity: .18 } 72%,100% { opacity: .94 } }
+    @keyframes scan {
+      0% { opacity: 0; transform: translateY(-23px) }
+      10% { opacity: .95 }
+      58% { opacity: .95 }
+      70%,100% { opacity: 0; transform: translateY(26px) }
+    }
+    @keyframes travel { 0% { transform: translateX(-38px) } 100% { transform: translateX(46px) } }
+    @keyframes blink { 0%,59% { opacity: 1 } 60%,100% { opacity: .12 } }
+    @keyframes tick {
+      0%,9% { stroke-dashoffset: 100; opacity: 1 }
+      21%,92% { stroke-dashoffset: 0; opacity: 1 }
+      99%,100% { stroke-dashoffset: 0; opacity: 0 }
+    }
+    @keyframes celebrate {
+      0%,18% { opacity: 0; transform: scale(.68) }
+      22% { opacity: 1; transform: scale(.94) }
+      34%,100% { opacity: 0; transform: scale(1.12) }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card,.aura,.rays,.star,.scan,.activity,.cursor,.check,.burst { animation: none }
+      .scan,.burst { display: none }
+      .aura { opacity: .72 }
+    }
   </style>
+  <defs>
+    <radialGradient id="amber">
+      <stop stop-color="#ffbf4f" stop-opacity=".48"/><stop offset=".55" stop-color="#ff952e" stop-opacity=".13"/>
+      <stop offset="1" stop-color="#ff8423" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blue">
+      <stop stop-color="#4baeff" stop-opacity=".36"/><stop offset="1" stop-color="#4c83ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="purple">
+      <stop stop-color="#a678ff" stop-opacity=".41"/><stop offset="1" stop-color="#9460f6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mint">
+      <stop stop-color="#36e6b1" stop-opacity=".38"/><stop offset="1" stop-color="#2cedb1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam" x2="0%" y2="100%">
+      <stop stop-color="#7ceaff" stop-opacity="0"/><stop offset="1" stop-color="#74dfff" stop-opacity=".52"/>
+    </linearGradient>
+    <linearGradient id="scanner">
+      <stop stop-color="#9ee8ff" stop-opacity=".1"/><stop offset=".18" stop-color="#bcf7ff"/>
+      <stop offset=".82" stop-color="#bcf7ff"/><stop offset="1" stop-color="#9ee8ff" stop-opacity=".1"/>
+    </linearGradient>
+    <clipPath id="track"><rect x="41" y="84" width="50" height="6" rx="1"/></clipPath>
+  </defs>
+
+  <!-- Contest Tracker, a lamp with a softly pulsing filament. -->
   <g transform="translate(1 1)">
-    <rect class="lane" width="310" height="182" rx="14"/>
-    <circle cx="22" cy="25" r="5" fill="#ffd18a"/>
-    <text class="status" x="37" y="31" fill="#ffd18a">Project idea</text>
-    <rect class="card" x="13" y="49" width="284" height="120" rx="10"/>
-    <text class="name" x="28" y="80">Contest Tracker API</text>
-    <text class="copy" x="28" y="109">A Spring Boot API to save</text>
-    <text class="copy" x="28" y="131">contest problems and revisit</text>
-    <text class="copy" x="28" y="153">the tricky ones.</text>
+    <g class="card">
+      <rect width="468" height="148" rx="14" class="panel"/>
+      <circle class="aura" cx="66" cy="69" r="65" fill="url(#amber)"/>
+      <g class="rays" fill="#ffc262">
+        <path d="M64 21h4v10h-4zM31 34h4v4h4v4h-5v-4h-3zM97 34h4v4h-3v4h-5v-4h4zM20 60h11v4H20zM101 60h11v4h-11zM28 85h4v-4h5v4h-4v4h-5zM95 81h5v4h4v4h-5v-4h-4z"/>
+      </g>
+      <g fill="#ffdd96">
+        <path class="star" d="M105 94h3v3h3v3h-3v3h-3v-3h-3v-3h3z"/>
+        <path class="star late" d="M30 104h3v3h-3zM84 22h3v3h-3zM17 45h3v3h-3z"/>
+      </g>
+      <path fill="#c4672b" d="M55 37h22v4h8v7h5v23h-5v8h-6v7h-3v9H56v-9h-3v-7h-6v-8h-5V48h5v-7h8z"/>
+      <path fill="#ffb341" d="M56 37h20v4h8v7h4v20h-4v7h-6v7h-4v8H58v-8h-4v-7h-6v-7h-4V48h4v-7h8z"/>
+      <path fill="#ffda71" d="M56 37h20v4h6v6h4v14h-4v6h-4v5h-8v4H54v-4h-4v-5h-4V48h4v-7h6z"/>
+      <path fill="#fff7ce" d="M55 45h10v4h-9v5h-4v8h-4V51h4v-4h3z"/>
+      <path d="M56 63v5h5v7h2v14m13-26v5h-5v7h-2v14M61 68h10" fill="none" stroke="#b7682c" stroke-width="3"/>
+      <path class="aura" fill="#ffffd2" d="M55 61h4v4h14v-4h4v5h-4v3H59v-3h-4z"/>
+      <path fill="#726485" d="M55 91h22v14h-5v5H60v-5h-5z"/>
+      <path fill="#ffd596" d="M54 91h24v4H54zM55 98h22v4H55zM61 106h10v4H61z"/>
+      <path fill="#ffeec6" d="M55 91h9v4h-9zM56 98h7v4h-7z"/>
+      <path d="M43 118h46v2H43zM54 123h24v2H54z" fill="#ffb85d" opacity=".19"/>
+      <text x="133" y="34" class="state" fill="#ffd184">PROJECT IDEA</text>
+      <text x="133" y="66" class="name">Contest Tracker API</text>
+      <text x="133" y="96" class="copy">A Spring Boot API to save problems</text>
+      <text x="133" y="119" class="copy">and revisit the tricky ones.</text>
+    </g>
   </g>
-  <g transform="translate(325 1)">
-    <rect class="lane" width="310" height="182" rx="14"/>
-    <circle cx="22" cy="25" r="5" fill="#9fc6ff"/>
-    <text class="status" x="37" y="31" fill="#9fc6ff">Ready to explore</text>
-    <rect class="card" x="13" y="49" width="284" height="120" rx="10"/>
-    <text class="name" x="28" y="80">DSA-CPP</text>
-    <text class="copy" x="28" y="109">My C++ practice roadmap</text>
-    <text class="copy" x="28" y="131">covers 17 topics, from the</text>
-    <text class="copy" x="28" y="153">basics to tries.</text>
+
+  <!-- An open roadmap with a passing scan line. -->
+  <g transform="translate(491 1)">
+    <g class="card second">
+      <rect width="468" height="148" rx="14" class="panel"/>
+      <circle cx="66" cy="73" r="64" fill="url(#blue)"/>
+      <path class="star late" fill="#8dc3ff" d="M37 25h3v4h4v3h-4v4h-3v-4h-4v-3h4zM90 30h4v4h-4zM29 108h4v4h-4z"/>
+      <path class="star" fill="#91e5ff" d="M100 108h3v3h3v3h-3v3h-3v-3h-3v-3h3zM109 43h3v3h-3zM24 45h3v3h-3z"/>
+      <path fill="#3764bc" d="M22 53h8v-5h23v4h26v-4h23v5h8v49H79v4H53v-4H22z"/>
+      <path fill="#71a6f5" d="M23 53h7v41h24v4h24v-4h24V53h7v45H79v4H53v-4H23z"/>
+      <path fill="#203965" d="M28 45h27v4h8v4h6v-4h8v-4h27v49H78v4H54v-4H28z"/>
+      <path fill="#508edb" d="M29 45h25v4h8v4h3v44h-9v-4H29zM103 45H78v4h-8v4h-3v44h9v-4h27z"/>
+      <path fill="#97c8ff" d="M30 44h25v4h7v44h-6v-4H30zM102 44H77v4h-7v44h6v-4h26z"/>
+      <path fill="#d2eaff" d="M30 44h25v4h7v4h-8v-4H30zM102 44H77v4h-7v4h8v-4h24z"/>
+      <path fill="#325da7" d="M36 57h16v3H36zM36 65h20v3H36zM36 73h12v3H36zM36 81h18v3H36zM77 57h18v3H77zM77 65h12v3H77zM77 73h20v3H77zM77 81h14v3H77z"/>
+      <g class="scan">
+        <rect x="26" y="54" width="80" height="16" fill="url(#beam)"/>
+        <rect x="13" y="69" width="106" height="3" fill="url(#scanner)"/>
+        <path d="M20 68h5v5h-5zM107 68h5v5h-5z" fill="#eaffff"/>
+      </g>
+      <text x="133" y="34" class="state" fill="#91c8ff">READY TO EXPLORE</text>
+      <text x="133" y="66" class="name">DSA-CPP</text>
+      <text x="133" y="96" class="copy">My C++ roadmap covers 17 topics,</text>
+      <text x="133" y="119" class="copy">from the basics to tries.</text>
+    </g>
   </g>
-  <g transform="translate(649 1)">
-    <rect class="lane" width="310" height="182" rx="14"/>
-    <circle cx="22" cy="25" r="5" fill="#88e3b3"/>
-    <text class="status" x="37" y="31" fill="#88e3b3">Shipped</text>
-    <rect class="card" x="13" y="49" width="284" height="120" rx="10"/>
-    <text class="name" x="28" y="80">Dynamic Profile README</text>
-    <text class="copy" x="28" y="109">A pixel skyline, a language</text>
-    <text class="copy" x="28" y="131">chart and a snake that follows</text>
-    <text class="copy" x="28" y="153">my GitHub contributions.</text>
+
+  <!-- Indeterminate activity, with no invented progress value. -->
+  <g transform="translate(1 169)">
+    <g class="card third">
+      <rect width="468" height="148" rx="14" class="panel"/>
+      <circle cx="66" cy="76" r="65" fill="url(#purple)"/>
+      <path class="star" fill="#dfc9ff" d="M99 25h3v4h4v3h-4v4h-3v-4h-4v-3h4zM28 38h3v3h-3zM109 95h3v3h-3z"/>
+      <path class="star late" fill="#b69bff" d="M24 91h3v3h3v3h-3v3h-3v-3h-3v-3h3zM48 26h4v4h-4zM112 54h3v3h-3z"/>
+      <path fill="#6446a1" d="M31 43h70v5h4v51h-5v6H32v-6h-5V48h4zM57 104h18v11H57z"/>
+      <path fill="#b696fa" d="M31 42h70v5h4v47h-5v6H32v-6h-5V47h4z"/>
+      <path fill="#e7d5ff" d="M31 42h70v4H33v4h-6v-3h4z"/>
+      <path fill="#46366f" d="M34 49h64v44H34z"/>
+      <path fill="#191932" d="M35 52h62v41H35z"/>
+      <path fill="#dac6ff" d="M42 58h5v4h5v4h5v5h-5v4h-5v4h-5v-6h5v-3h4v-3h-4v-3h-5z"/>
+      <path class="cursor" fill="#caa5ff" d="M60 74h14v4H60z"/>
+      <rect x="41" y="84" width="50" height="6" rx="1" fill="#40365c"/>
+      <g clip-path="url(#track)">
+        <g class="activity" fill="#c3a2ff">
+          <rect x="46" y="84" width="6" height="6" opacity=".25"/>
+          <rect x="54" y="84" width="6" height="6" opacity=".55"/>
+          <rect x="62" y="84" width="6" height="6" opacity=".85"/>
+          <rect x="70" y="84" width="6" height="6" fill="#f1daff"/>
+        </g>
+      </g>
+      <path fill="#d8c6ff" d="M36 96h6v2h-6zM57 105h5v7h-5zM47 112h38v4H47z"/>
+      <path fill="#78ffd3" d="M89 95h5v3h-5z"/>
+      <path fill="#8f70ce" d="M44 114h44v5H44z"/>
+      <path fill="#c1a0f9" d="M46 113h39v3H46z"/>
+      <text x="133" y="34" class="state" fill="#c9abff">IN PROGRESS</text>
+      <text x="133" y="66" class="name">Backend development</text>
+      <text x="133" y="96" class="copy">I’m learning to build APIs with Java</text>
+      <text x="133" y="119" class="copy">and Spring Boot.</text>
+    </g>
+  </g>
+
+  <!-- The completed profile, with a check that draws itself. -->
+  <g transform="translate(491 169)">
+    <g class="card fourth">
+      <rect width="468" height="148" rx="14" class="panel"/>
+      <circle cx="66" cy="74" r="64" fill="url(#mint)"/>
+      <path class="star" fill="#92f4c3" d="M26 38h3v4h4v3h-4v4h-3v-4h-4v-3h4zM105 92h3v3h-3zM88 26h3v3h-3z"/>
+      <path class="star late" fill="#82daff" d="M98 104h3v3h3v3h-3v3h-3v-3h-3v-3h3zM24 95h3v3h-3zM109 44h3v3h-3z"/>
+      <path fill="#126456" d="M51 40h30v5h10v9h8v10h4v23h-5v10h-8v9H79v5H53v-5H42v-9h-8V87h-5V64h4V54h8v-9h10z"/>
+      <path fill="#47d9a7" d="M51 37h30v5h10v9h8v10h4v23h-5v10h-8v9H79v5H53v-5H42v-9h-8V84h-5V61h4V51h8v-9h10z"/>
+      <path fill="#a0f9d0" d="M51 37h30v5H51zM41 42h10v5H41zM33 51h8v5h-8zM29 61h5v17h-5z"/>
+      <path fill="#143c3a" d="M54 44h24v5h9v7h6v9h4v15h-4v10h-7v7h-9v4H55v-4h-9v-7h-7V80h-4V65h4v-9h6v-7h9z"/>
+      <path fill="#19504a" d="M55 48h22v4h8v6h5v8h3v12h-4v8h-5v7h-8v4H56v-4h-7v-7h-6v-8h-4V66h4v-8h5v-6h7z"/>
+      <path d="M48 74 60 86 84 61" fill="none" stroke="#256e59" stroke-width="7"/>
+      <path class="check" d="M48 73 60 85 84 60" pathLength="100" stroke-dasharray="100 100"
+            fill="none" stroke="#a4ffce" stroke-width="7" stroke-linecap="square" stroke-linejoin="miter"/>
+      <g class="burst" fill="#9fffd6">
+        <path d="M64 20h4v10h-4zM64 116h4v10h-4zM13 71h10v4H13zM109 71h10v4h-10z"/>
+        <path fill="#ffe49a" d="M33 32h5v5h-5zM95 32h5v5h-5zM33 107h5v5h-5zM95 107h5v5h-5z"/>
+      </g>
+      <text x="133" y="34" class="state" fill="#7be5b4">SHIPPED</text>
+      <text x="133" y="66" class="name">Dynamic Profile README</text>
+      <text x="133" y="96" class="copy">A skyline, a language chart and a</text>
+      <text x="133" y="119" class="copy">snake that tracks my contributions.</text>
+    </g>
   </g>
 </svg>
