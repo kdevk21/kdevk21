@@ -1,5 +1,6 @@
-"""Cross the contribution calendar one week at a time, from left to right."""
+"""Follow the green contribution squares with short, smooth changes of row."""
 from datetime import date
+from math import pi
 import json
 import os
 from pathlib import Path
@@ -29,49 +30,100 @@ TOP = 84
 WIDTH, HEIGHT = 960, 236
 BASE_LENGTH = 8
 MAX_GROWTH = 3
-STEP_SECONDS = 0.16
+SPEED = 100  # SVG units per second
+GAP = 15   # Distance between consecutive segments along the path
+XLINK = "http://www.w3.org/1999/xlink"
+ET.register_namespace("xlink", XLINK)
 LEVELS = ("#212b40", "#31c48d", "#5fe6a7", "#91f6ba", "#c0ffcf")
 
 
 def grid_route(columns):
-    """Sweep down week 0, up week 1, and so on, always stepping right."""
-    for x, col in enumerate(columns):
-        rows = sorted(y for y, _, _ in col)
-        for y in reversed(rows) if x % 2 else rows:
-            yield x, y
+    """Connect green boxes from left to right, with short vertical moves between rows."""
+    targets = {x: [y for y, _, n in col if n] for x, col in enumerate(columns)}
+    targets = {x: rows for x, rows in targets.items() if rows}
+    if not targets:
+        return []
+
+    # For each possible exit row, keep the best route so far. One vertical
+    # interval must cover every green box in that week. Prefer fewer vertical
+    # steps, then fewer bends, then turns at a pickup instead of an empty week.
+    first, last = min(targets), max(targets)
+    best = {y: (0, 0, 0, 0, (y,)) for y in range(7)}
+    for x in range(first, last + 1):
+        rows = targets.get(x, [])
+        choices = {}
+        for enter, (steps, bends, empty, offset, path) in best.items():
+            for leave in range(7):
+                lo, hi = sorted((enter, leave))
+                if any(not lo <= y <= hi for y in rows):
+                    continue
+                dy = hi - lo
+                score = (steps + dy, bends + (dy > 0), empty + (dy > 0 and not rows),
+                         offset + (min(abs(y-enter) for y in rows) if rows else 0),
+                         path + (leave,))
+                if leave not in choices or score < choices[leave]:
+                    choices[leave] = score
+        best = choices
+
+    route = []
+    path = min(best.values())[-1]
+    for x, (a, b) in enumerate(zip(path, path[1:]), first):
+        step = 1 if a <= b else -1
+        route.extend((x, y) for y in range(a, b + step, step))
+    return route
 
 
-def animation_frames(columns, left):
-    route, markers = [], {}
-    for x, y in grid_route(columns):
-        # A partial final week might start its upward pass above the
-        # previous column's bottom. Bridge the gap without a diagonal
-        # move or adding any unreported dates to the calendar.
-        if route and x != route[-1][0]:
-            previous = route[-1][1]
-            step = 1 if y > previous else -1
-            route.extend((x, row) for row in range(previous, y, step))
-        route.append((x, y))
-        markers[x, y] = len(route)
+def motion_path(columns, left):
+    """Round corners within their boxes and measure pickup distances along the path."""
+    points = grid_route(columns)
+    if not points:
+        return "", {}, 0
 
-    if len(markers) != sum(map(len, columns)):
-        raise ValueError("Each calendar day must be visited exactly once")
+    def center(x, y):
+        return left + (x + .5) * PITCH, TOP + y * PITCH
 
-    # Enter and leave beyond the clip so the reset never crosses the grid.
-    route.insert(0, (-1, route[0][1]))
-    last_row = route[-1][1]
-    route.extend([(len(columns), last_row), (len(columns) + 1, last_row)])
-    angles = {(1, 0): 0, (0, 1): 90, (0, -1): 270}
-    directions = [str(angles[nx-x, ny-y])
-                  for (x, y), (nx, ny) in zip(route, route[1:])]
-    positions = [f"{left + (x + .5)*PITCH:g} {TOP + y*PITCH:g}" for x, y in route]
+    # A right-angle bend replaces two radii with a quarter-circle.
+    # Adjacent bends meet with matching tangents.
+    radius = PITCH / 2
+    cut = radius * (2 - pi / 2)
+    distance = min(8, points[0][0] + 2) * PITCH
+    first_x, first_y = center(*points[0])
+    last = first_x - distance, first_y
+    commands = [f"M{last[0]:g} {last[1]:g}"]
+    markers = {}
+    incoming = (1, 0)
+    for i, cell in enumerate(points):
+        x, y = cell
+        nx, ny = points[i+1] if i+1 < len(points) else (x+1, y)
+        outgoing = nx-x, ny-y
+        if outgoing not in ((0, 1), (0, -1), (1, 0)):
+            raise ValueError("Calendar route must follow neighboring squares")
 
-    # Linear movement needs one more position than time intervals.
-    # Hold offscreen long enough for the whole tail to clear the grid.
-    rest = BASE_LENGTH + MAX_GROWTH + 2
-    positions.extend([positions[-1]] * rest)
-    directions.extend(["0"] * rest)
-    return ";".join(positions), ";".join(directions), markers, len(directions)
+        markers[cell] = distance
+        if incoming != outgoing:
+            dx, dy = incoming
+            ex, ey = outgoing
+            cx, cy = center(x, y)
+            sweep = int(dx*ey - dy*ex > 0)
+            # The previous arc may already end at this arc's start.
+            start = cx - dx*radius, cy - dy*radius
+            if start != last:
+                commands.append(f"L{start[0]:g} {start[1]:g}")
+            last = cx + ex*radius, cy + ey*radius
+            commands.append(f"A{radius:g} {radius:g} 0 0 {sweep} "
+                            f"{last[0]:g} {last[1]:g}")
+            markers[cell] -= cut / 2
+            distance -= cut
+        incoming = outgoing
+        if i+1 < len(points):
+            distance += PITCH
+
+    # Fade out just after the last pickup, with room for the tail to follow.
+    end_x, end_y = center(*points[-1])
+    extra = min(5, len(columns) + 1 - points[-1][0]) * PITCH
+    extra += (BASE_LENGTH + MAX_GROWTH - 1) * GAP + 12
+    commands.append(f"L{end_x+extra:g} {end_y:g}")
+    return "".join(commands), markers, distance + extra
 
 
 def node(parent, name, **attrs):
@@ -105,25 +157,18 @@ def render(weeks, owner):
     active = [(d, n) for _, d, n in days if n]
     total = sum(n for _, n in active)
     left = (WIDTH - len(columns) * PITCH) / 2
-    positions, directions, marker, frames = animation_frames(columns, left)
-    duration = frames * STEP_SECONDS
-    timing = dict(dur=f"{duration:.4f}s", repeatCount="indefinite")
-
-    def begin(step):
-        return f"{step * STEP_SECONDS:.5f}s"
-
-    def fade(target, start, values, times):
-        node(target, "animate", attributeName="opacity", begin=begin(start),
-             values=values, keyTimes=";".join(f"{t:.6f}" for t in times), **timing)
-
+    path, marker, length = motion_path(columns, left)
     svg = ET.Element("svg", xmlns="http://www.w3.org/2000/svg", width=str(WIDTH),
                      height=str(HEIGHT), viewBox=f"0 0 {WIDTH} {HEIGHT}", role="img")
     svg.set("font-family", "Segoe UI, Helvetica, Arial, sans-serif")
     noun = "contribution" if total == 1 else "contributions"
     node(svg, "title").text = f"{owner} on GitHub, {total} {noun}"
-    node(svg, "desc").text = "A violet snake glides down the first week, up the next, and continues one column at a time."
+    node(svg, "desc").text = ("A violet snake moves along the rows, changing rows only to collect green contribution squares."
+                              if active else "The calendar has no contributions yet.")
     node(svg, "style").text = "@media (prefers-reduced-motion: reduce){.motion{display:none}}"
     defs = node(svg, "defs")
+    if path:
+        node(defs, "path", id="route", d=path)
     glow = node(defs, "radialGradient", id="glow")
     node(glow, "stop", offset="0%", stop_color="#d5b1ff", stop_opacity=".46")
     node(glow, "stop", offset="100%", stop_color="#b886ff", stop_opacity="0")
@@ -148,25 +193,53 @@ def render(weeks, owner):
             if n:
                 events.append((marker[x, y], cx, cy))
 
-    # Clip the moving parts inside the card, including segments awaiting their start.
+    if events:
+        draw_motion(svg, defs, left, events, length)
+
+    label(svg, left, 218, f"{total:,} {noun}", "#cdb2ff", 16, 600)
+    for i, (d, n) in enumerate(reversed(active[-2:])):
+        x = WIDTH-left-218*(i+1)
+        box(svg, x, 207, 11, 11, LEVELS[min(n, 4)], 3)
+        text = f"{d:%b} {d.day} \u00b7 {n:,} contribution" + ("s" if n != 1 else "")
+        label(svg, x+19, 218, text, "#cad4e6")
+    return ET.tostring(svg, encoding="unicode") + "\n"
+
+
+def draw_motion(svg, defs, left, events, length):
+    duration = length / SPEED
+    timing = dict(dur=f"{duration:.4f}s", repeatCount="indefinite")
+
+    def begin(distance):
+        return f"{distance / SPEED:.5f}s"
+
+    def fade(target, start, values, times):
+        node(target, "animate", attributeName="opacity", begin=begin(start),
+             values=values, keyTimes=";".join(f"{t:.6f}" for t in times), **timing)
+
     clip = node(defs, "clipPath", id="lane")
     node(clip, "rect", x=left, y=TOP-18, width=WIDTH-2*left, height=6*PITCH+36)
     fx = node(svg, "g", clip_path="url(#lane)", **{"class": "motion"})
-    hits = sorted(step for step, _, _ in events)
+    hits = sorted(distance for distance, _, _ in events)
     segments = BASE_LENGTH + min(MAX_GROWTH, len(hits))
-    recovery = segments / frames
-    for step, cx, cy in events:
+    recovery = segments * GAP / length
+    for distance, cx, cy in events:
         cover = box(fx, cx-7, cy-7, 14, 14, LEVELS[0], 3, opacity=0)
-        fade(cover, step, "1;1;0;0", [0, recovery, recovery + 2/frames, 1])
+        fade(cover, distance, "1;1;0;0", [0, recovery, recovery + 2*GAP/length, 1])
 
+    # Each segment enters and exits at the same location, with a time offset.
+    fade_span = 1.25 * PITCH / length
+    exit_at = 1 - ((BASE_LENGTH + MAX_GROWTH - 1) * GAP + 12) / length
     for i in reversed(range(segments)):
-        segment = node(fx, "g")
-        node(segment, "animateTransform", attributeName="transform", type="translate",
-             calcMode="linear", begin=begin(i), values=positions, **timing)
+        segment = node(fx, "g", opacity=0)
+        fade(segment, i*GAP, "0;1;1;0;0", [0, fade_span, exit_at - fade_span, exit_at, 1])
+        motion = node(segment, "animateMotion", calcMode="paced", rotate="auto",
+                      begin=begin(i*GAP), **timing)
+        node(motion, "mpath", **{"{" + XLINK + "}href": "#route"})
         if i >= BASE_LENGTH:
             # Grow at the first pickups and reset only while the tail is offscreen.
             hit = hits[i-BASE_LENGTH]
-            fade(segment, 0, "0;0;1;1", [0, hit/frames, (hit+1)/frames, 1])
+            segment = node(segment, "g", opacity=0)
+            fade(segment, 0, "0;0;1;1", [0, hit/length, (hit+GAP)/length, 1])
         if i:
             size = round(max(7.5, 14.0 - .022*i*i - .1*i), 2)
             color = ("#d8c3ff", "#c6a6ff", "#b58aff", "#a775ff", "#965cf6",
@@ -175,8 +248,6 @@ def render(weeks, owner):
             box(segment, round(-size*.26, 2), round(-size*.34, 2), round(size*.52, 2), 1.3, "#ffffff", .65, opacity=.25)
         else:
             head = node(segment, "g")
-            node(head, "animateTransform", attributeName="transform", type="rotate",
-                 calcMode="discrete", values=directions, **timing)
             node(head, "circle", r=20, fill="url(#glow)")
             tongue = node(head, "path", d="M6 0H12M12 0L15 -2M12 0L15 2", fill="none",
                           stroke="#ff91b1", stroke_width=1.7, stroke_linecap="round")
@@ -187,18 +258,10 @@ def render(weeks, owner):
                 node(head, "circle", cx=3, cy=y, r=1.85, fill="#29174c")
 
     # Briefly highlight a green square as the head arrives.
-    for step, cx, cy in events:
+    for distance, cx, cy in events:
         ring = node(fx, "circle", cx=cx, cy=cy, r=9, opacity=0,
                     stroke="#81ffcf", stroke_width=1.2, fill="none")
-        fade(ring, step, "0;.72;0;0", [0, .05/duration, .32/duration, 1])
-
-    label(svg, left, 218, f"{total:,} {noun}", "#cdb2ff", 16, 600)
-    for i, (d, n) in enumerate(reversed(active[-2:])):
-        x = WIDTH-left-218*(i+1)
-        box(svg, x, 207, 11, 11, LEVELS[min(n, 4)], 3)
-        text = f"{d:%b} {d.day} \u00b7 {n:,} contribution" + ("s" if n != 1 else "")
-        label(svg, x+19, 218, text, "#cad4e6")
-    return ET.tostring(svg, encoding="unicode") + "\n"
+        fade(ring, distance, "0;.72;0;0", [0, .05/duration, .32/duration, 1])
 
 
 if __name__ == "__main__":
