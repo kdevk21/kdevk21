@@ -1,4 +1,4 @@
-"""Move a snake through every box on a GitHub contribution calendar."""
+"""Cross the contribution calendar one week at a time, from left to right."""
 from datetime import date
 import json
 import os
@@ -27,56 +27,51 @@ def calendar(owner):
 PITCH = 16
 TOP = 84
 WIDTH, HEIGHT = 960, 236
-BASE_LENGTH = 11
-STEP_SECONDS = 0.1
+BASE_LENGTH = 8
+MAX_GROWTH = 3
+STEP_SECONDS = 0.16
 LEVELS = ("#212b40", "#31c48d", "#5fe6a7", "#91f6ba", "#c0ffcf")
 
 
 def grid_route(columns):
-    """Cover the calendar once, one neighboring day box per move."""
-    # The first week may start after Sunday. Finish it on Saturday.
-    for row, _, _ in sorted(columns[0]):
-        yield 0, row
-
-    # Sweep short rows so the turns stay visible. An odd number of strips
-    # ends on Sunday, where the final (possibly partial) week starts.
-    width = len(columns) - 2
-    strips = 5
-    for strip in range(strips):
-        start = 1 + strip * width // strips
-        stop = 1 + (strip + 1) * width // strips
-        for offset in range(7):
-            row = offset if strip % 2 else 6 - offset
-            xs = range(start, stop)
-            for x in reversed(xs) if offset % 2 else xs:
-                yield x, row
-
-    for row, _, _ in sorted(columns[-1]):
-        yield len(columns) - 1, row
+    """Sweep down week 0, up week 1, and so on, always stepping right."""
+    for x, col in enumerate(columns):
+        rows = sorted(y for y, _, _ in col)
+        for y in reversed(rows) if x % 2 else rows:
+            yield x, y
 
 
-def animation_frames(columns, left, segments):
-    route = list(grid_route(columns))
-    expected = {(x, y) for x, col in enumerate(columns) for y, _, _ in col}
-    markers = {cell: i for i, cell in enumerate(route)}
-    if markers.keys() != expected or len(markers) != len(route):
-        raise ValueError("Route must visit each calendar box exactly once")
+def animation_frames(columns, left):
+    route, markers = [], {}
+    for x, y in grid_route(columns):
+        # A partial final week might start its upward pass above the
+        # previous column's bottom. Bridge the gap without a diagonal
+        # move or adding any unreported dates to the calendar.
+        if route and x != route[-1][0]:
+            previous = route[-1][1]
+            step = 1 if y > previous else -1
+            route.extend((x, row) for row in range(previous, y, step))
+        route.append((x, y))
+        markers[x, y] = len(route)
 
-    # Only cardinal moves are legal. The head faces the next cell.
-    angles = {(1, 0): 0, (0, 1): 90, (-1, 0): 180, (0, -1): 270}
-    positions, directions = [], []
-    for i, (x, y) in enumerate(route):
-        cx = left + (x + .5) * PITCH
-        cy = TOP + y * PITCH
-        positions.append(f"{cx:g} {cy:g}")
-        nx, ny = route[i + 1] if i + 1 < len(route) else (x + 1, y)
-        directions.append(str(angles[nx - x, ny - y]))
+    if len(markers) != sum(map(len, columns)):
+        raise ValueError("Each calendar day must be visited exactly once")
 
-    # Let every segment leave the grid before the next lap.
-    rest = segments + 2
-    positions.extend(["-32 -32"] * rest)
+    # Enter and leave beyond the clip so the reset never crosses the grid.
+    route.insert(0, (-1, route[0][1]))
+    last_row = route[-1][1]
+    route.extend([(len(columns), last_row), (len(columns) + 1, last_row)])
+    angles = {(1, 0): 0, (0, 1): 90, (0, -1): 270}
+    directions = [str(angles[nx-x, ny-y])
+                  for (x, y), (nx, ny) in zip(route, route[1:])]
+    positions = [f"{left + (x + .5)*PITCH:g} {TOP + y*PITCH:g}" for x, y in route]
+
+    # Linear movement needs one more position than time intervals.
+    # Hold offscreen long enough for the whole tail to clear the grid.
+    rest = BASE_LENGTH + MAX_GROWTH + 2
+    positions.extend([positions[-1]] * rest)
     directions.extend(["0"] * rest)
-    return ";".join(positions), ";".join(directions), markers, len(positions)
+    return ";".join(positions), ";".join(directions), markers, len(directions)
 
 
 def node(parent, name, **attrs):
@@ -110,8 +105,7 @@ def render(weeks, owner):
     active = [(d, n) for _, d, n in days if n]
     total = sum(n for _, n in active)
     left = (WIDTH - len(columns) * PITCH) / 2
-    segments = BASE_LENGTH + min(4, len(active))
-    positions, directions, marker, frames = animation_frames(columns, left, segments)
+    positions, directions, marker, frames = animation_frames(columns, left)
     duration = frames * STEP_SECONDS
     timing = dict(dur=f"{duration:.4f}s", repeatCount="indefinite")
 
@@ -127,7 +121,7 @@ def render(weeks, owner):
     svg.set("font-family", "Segoe UI, Helvetica, Arial, sans-serif")
     noun = "contribution" if total == 1 else "contributions"
     node(svg, "title").text = f"{owner} on GitHub, {total} {noun}"
-    node(svg, "desc").text = "A violet snake moves one square at a time, visiting every day in the calendar."
+    node(svg, "desc").text = "A violet snake glides down the first week, up the next, and continues one column at a time."
     node(svg, "style").text = "@media (prefers-reduced-motion: reduce){.motion{display:none}}"
     defs = node(svg, "defs")
     glow = node(defs, "radialGradient", id="glow")
@@ -156,9 +150,10 @@ def render(weeks, owner):
 
     # Clip the moving parts inside the card, including segments awaiting their start.
     clip = node(defs, "clipPath", id="lane")
-    node(clip, "rect", x=2, y=TOP-18, width=WIDTH-4, height=6*PITCH+36)
+    node(clip, "rect", x=left, y=TOP-18, width=WIDTH-2*left, height=6*PITCH+36)
     fx = node(svg, "g", clip_path="url(#lane)", **{"class": "motion"})
     hits = sorted(step for step, _, _ in events)
+    segments = BASE_LENGTH + min(MAX_GROWTH, len(hits))
     recovery = segments / frames
     for step, cx, cy in events:
         cover = box(fx, cx-7, cy-7, 14, 14, LEVELS[0], 3, opacity=0)
@@ -167,7 +162,7 @@ def render(weeks, owner):
     for i in reversed(range(segments)):
         segment = node(fx, "g")
         node(segment, "animateTransform", attributeName="transform", type="translate",
-             calcMode="discrete", begin=begin(i), values=positions, **timing)
+             calcMode="linear", begin=begin(i), values=positions, **timing)
         if i >= BASE_LENGTH:
             # Grow at the first pickups and reset only while the tail is offscreen.
             hit = hits[i-BASE_LENGTH]
@@ -191,17 +186,11 @@ def render(weeks, owner):
             for y in (-3.6, 3.6):
                 node(head, "circle", cx=3, cy=y, r=1.85, fill="#29174c")
 
-    # A small, timed spark at each pickup, above the head and below the labels.
+    # Briefly highlight a green square as the head arrives.
     for step, cx, cy in events:
-        origin = node(fx, "g", transform=f"translate({cx} {cy})")
-        burst = node(origin, "g", opacity=0)
-        flash = .48 / duration
-        fade(burst, step, "0;1;.85;0;0", [0, flash*.12, flash*.44, flash, 1])
-        node(burst, "animateTransform", attributeName="transform", type="scale",
-             begin=begin(step), values=".55;1.6;1.6", keyTimes=f"0;{flash:.6f};1", **timing)
-        node(burst, "circle", r=12, stroke="#81ffcf", stroke_width=1.6, fill="none")
-        for x, y in ((-15, -11), (12, -14), (15, 11), (-12, 14)):
-            box(burst, x-1.7, y-1.7, 3.4, 3.4, "#d6ffcb", .6)
+        ring = node(fx, "circle", cx=cx, cy=cy, r=9, opacity=0,
+                    stroke="#81ffcf", stroke_width=1.2, fill="none")
+        fade(ring, step, "0;.72;0;0", [0, .05/duration, .32/duration, 1])
 
     label(svg, left, 218, f"{total:,} {noun}", "#cdb2ff", 16, 600)
     for i, (d, n) in enumerate(reversed(active[-2:])):
