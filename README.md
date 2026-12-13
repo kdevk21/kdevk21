@@ -41,4 +41,4 @@ Build a Spring Boot endpoint that saves a problem’s title and URL to PostgreSQ
 
 ## Contribution Snake
 
-<img src="./assets/contribution-snake.svg" width="100%" alt="A purple snake crosses my GitHub contribution calendar from left to right, visiting active days.">
+<img src="https://raw.githubusercontent.com/kdevk21/kdevk21/refs/heads/main/assets/contribution-snake.svg" width="100%" alt="A purple snake moves one square at a time through every day on my GitHub calendar. Green squares mark contributions.">
