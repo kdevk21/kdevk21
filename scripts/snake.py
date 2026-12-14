@@ -1,6 +1,6 @@
 """Follow the green contribution squares with short, smooth changes of row."""
 from datetime import date
-from math import pi
+from math import pi, sin
 import json
 import os
 from pathlib import Path
@@ -65,9 +65,30 @@ def grid_route(columns):
                     choices[leave] = score
         best = choices
 
+    # Include the approach from the left edge. Only empty, straight runs
+    # may change lanes, so the route at every contribution stays intact.
+    path = list(min(best.values())[-1])
+    path = [path[0]] * first + path
+    start = 0
+    for end in range(last + 1):
+        if end not in targets and path[end] == path[end + 1]:
+            continue
+        span = end - start
+        if span >= 16:
+            row = path[start]
+            toward_middle = 1 if row < 3 else -1
+            # Move one row at a time, leaving space before the next pickup.
+            turns = [(0.33, 1), (0.70, 0)]
+            if span >= 32:
+                turns = [(0.17, 1), (0.41, 2), (0.59, 1), (0.83, 0)]
+            for (frac, shift), (until, _) in zip(turns, turns[1:]):
+                a = start + round(frac * span)
+                b = start + round(until * span)
+                path[a:b] = [row + shift * toward_middle] * (b - a)
+        start = end + 1
+
     route = []
-    path = min(best.values())[-1]
-    for x, (a, b) in enumerate(zip(path, path[1:]), first):
+    for x, (a, b) in enumerate(zip(path, path[1:])):
         step = 1 if a <= b else -1
         route.extend((x, y) for y in range(a, b + step, step))
     return route
@@ -164,7 +185,7 @@ def render(weeks, owner):
     svg.set("font-family", "Segoe UI, Helvetica, Arial, sans-serif")
     noun = "contribution" if total == 1 else "contributions"
     node(svg, "title").text = f"{owner} on GitHub, {total} {noun}"
-    node(svg, "desc").text = ("A violet snake moves along the rows, changing rows only to collect green contribution squares."
+    node(svg, "desc").text = ("A violet snake glides from the left, gently changing rows and speed as it collects green contribution squares."
                               if active else "The calendar has no contributions yet.")
     node(svg, "style").text = "@media (prefers-reduced-motion: reduce){.motion{display:none}}"
     defs = node(svg, "defs")
@@ -210,8 +231,25 @@ def draw_motion(svg, defs, left, events, length):
     duration = length / SPEED
     timing = dict(dur=f"{duration:.4f}s", repeatCount="indefinite")
 
+    # Map distance to a fraction of the loop time. Gentle waves keep the
+    # speed positive, with a smooth transition between consecutive loops.
+    cycles = max(2, round(length / (18 * PITCH)))
+    wave = 2 * pi * cycles
+    slow_wave = 2 * pi * (cycles - 1)
+
+    def clock(distance):
+        u = distance / length
+        return (u - .105 * sin(wave * u) / wave
+                + .035 * sin(slow_wave * u) / slow_wave)
+
     def begin(distance):
-        return f"{distance / SPEED:.5f}s"
+        return f"{clock(distance) * duration:.5f}s"
+
+    # Each segment follows the same distance clock, offset by its physical
+    # gap. This keeps the body together even while the head accelerates.
+    steps = 32 * cycles
+    samples = [i / steps for i in range(steps + 1)]
+    positions = ";".join(f"{u:.7f}" for u in samples)
 
     def fade(target, start, values, times):
         node(target, "animate", attributeName="opacity", begin=begin(start),
@@ -222,25 +260,33 @@ def draw_motion(svg, defs, left, events, length):
     fx = node(svg, "g", clip_path="url(#lane)", **{"class": "motion"})
     hits = sorted(distance for distance, _, _ in events)
     segments = BASE_LENGTH + min(MAX_GROWTH, len(hits))
-    recovery = segments * GAP / length
     for distance, cx, cy in events:
         cover = box(fx, cx-7, cy-7, 14, 14, LEVELS[0], 3, opacity=0)
-        fade(cover, distance, "1;1;0;0", [0, recovery, recovery + 2*GAP/length, 1])
+        passed = distance + segments * GAP
+        fade(cover, distance, "1;1;0;0", [0, clock(passed) - clock(distance),
+                                         clock(passed + 2*GAP) - clock(distance), 1])
 
-    # Each segment enters and exits at the same location, with a time offset.
-    fade_span = 1.25 * PITCH / length
-    exit_at = 1 - ((BASE_LENGTH + MAX_GROWTH - 1) * GAP + 12) / length
+    fade_span = 1.25 * PITCH
+    exit_at = length - ((BASE_LENGTH + MAX_GROWTH - 1) * GAP + 12)
     for i in reversed(range(segments)):
+        offset = i * GAP
+        start = clock(offset)
+
+        def phase(distance):
+            return clock(offset + distance) - start
+
         segment = node(fx, "g", opacity=0)
-        fade(segment, i*GAP, "0;1;1;0;0", [0, fade_span, exit_at - fade_span, exit_at, 1])
-        motion = node(segment, "animateMotion", calcMode="paced", rotate="auto",
-                      begin=begin(i*GAP), **timing)
+        fade(segment, offset, "0;1;1;0;0",
+             [0, phase(fade_span), phase(exit_at - fade_span), phase(exit_at), 1])
+        times = ";".join(f"{phase(u * length):.7f}" for u in samples)
+        motion = node(segment, "animateMotion", calcMode="linear", rotate="auto",
+                      keyPoints=positions, keyTimes=times, begin=begin(offset), **timing)
         node(motion, "mpath", **{"{" + XLINK + "}href": "#route"})
         if i >= BASE_LENGTH:
             # Grow at the first pickups and reset only while the tail is offscreen.
             hit = hits[i-BASE_LENGTH]
             segment = node(segment, "g", opacity=0)
-            fade(segment, 0, "0;0;1;1", [0, hit/length, (hit+GAP)/length, 1])
+            fade(segment, 0, "0;0;1;1", [0, clock(hit), clock(hit + GAP), 1])
         if i:
             size = round(max(7.5, 14.0 - .022*i*i - .1*i), 2)
             color = ("#d8c3ff", "#c6a6ff", "#b58aff", "#a775ff", "#965cf6",
