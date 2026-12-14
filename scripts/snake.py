@@ -86,7 +86,8 @@ def motion_path(columns, left):
     # Adjacent bends meet with matching tangents.
     radius = PITCH / 2
     cut = radius * (2 - pi / 2)
-    distance = min(8, points[0][0] + 2) * PITCH
+    # Enter just outside the grid's left edge, even after a long inactive stretch.
+    distance = (points[0][0] + 2) * PITCH
     first_x, first_y = center(*points[0])
     last = first_x - distance, first_y
     commands = [f"M{last[0]:g} {last[1]:g}"]
